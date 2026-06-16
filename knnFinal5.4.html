@@ -1,0 +1,2516 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KNN Academy</title>
+  <style>
+    :root {
+      --bg: #0b0714;
+      --bg2: #151025;
+      --panel: rgba(255,255,255,0.06);
+      --panelStrong: rgba(255,255,255,0.10);
+      --border: rgba(255,255,255,0.12);
+      --text: #f5edff;
+      --muted: #cbbbe8;
+      --pink: #ff4fbf;
+      --pink2: #ff7ad5;
+      --purple: #8b5cf6;
+      --purple2: #6d28d9;
+      --teal: #5eead4;
+      --dog: #ff7b7b;
+      --cat: #7aa2ff;
+      --new: #ffe066;
+      --success: #35d399;
+      --warning: #fbbf24;
+      --danger: #fb7185;
+      --shadow: 0 20px 40px rgba(0,0,0,0.35);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(139,92,246,0.18), transparent 25%),
+        radial-gradient(circle at top right, rgba(255,79,191,0.15), transparent 30%),
+        linear-gradient(180deg, #0d0916 0%, #130d22 100%);
+      color: var(--text);
+    }
+
+    button, select, input {
+      font: inherit;
+    }
+
+    .app {
+      min-height: 100vh;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04));
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      font-size: 1.45rem;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+    }
+
+    .subline {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    .status-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .pill {
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.07);
+      border-radius: 999px;
+      padding: 10px 14px;
+      white-space: nowrap;
+      font-size: 0.92rem;
+    }
+
+    .pill strong {
+      color: white;
+    }
+
+    .progress-shell {
+      width: 220px;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid var(--border);
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--purple), var(--pink));
+      transition: width 0.3s ease;
+    }
+
+    .screen {
+      display: none;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .screen.active {
+      display: grid;
+    }
+
+    .home-screen {
+      grid-template-columns: 1fr;
+    }
+
+    .level-screen {
+      grid-template-columns: minmax(320px, 430px) 1fr;
+    }
+
+    .card, .hero-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04));
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+    }
+
+    .hero-card {
+      padding: 24px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: 2rem;
+      font-weight: 900;
+    }
+
+    .hero-text {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+      max-width: 980px;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .level-tile {
+      position: relative;
+      overflow: hidden;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 210px;
+    }
+
+    .level-tile::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(139,92,246,0.12), rgba(255,79,191,0.06));
+      pointer-events: none;
+    }
+
+    .level-tile > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .level-tile.locked {
+      opacity: 0.6;
+      filter: grayscale(0.15);
+    }
+
+    .level-tile.completed {
+      border-color: rgba(53,211,153,0.4);
+      box-shadow: 0 18px 38px rgba(53,211,153,0.10), var(--shadow);
+    }
+
+    .level-num {
+      color: var(--pink2);
+      font-size: 0.88rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .level-name {
+      margin: 0;
+      font-size: 1.16rem;
+      font-weight: 800;
+    }
+
+    .level-desc {
+      color: var(--muted);
+      line-height: 1.55;
+      flex: 1;
+      font-size: 0.96rem;
+    }
+
+    .status-badge {
+      align-self: flex-start;
+      border-radius: 999px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.08);
+      font-weight: 800;
+      font-size: 0.85rem;
+    }
+
+    .status-badge.locked { color: #ddd2f3; }
+    .status-badge.unlocked { color: var(--warning); }
+    .status-badge.completed { color: var(--success); }
+
+    .side-panel, .canvas-panel {
+      padding: 18px;
+    }
+
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.4rem;
+      font-weight: 900;
+    }
+
+    .panel-text {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .box {
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.05);
+    }
+
+    .mini-title {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .step-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      color: white;
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04));
+      border-radius: 14px;
+      padding: 11px 14px;
+      cursor: pointer;
+      transition: 0.2s ease;
+      font-weight: 800;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: rgba(255,255,255,0.2);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn.primary {
+      border: none;
+      background: linear-gradient(90deg, var(--purple), var(--pink));
+      box-shadow: 0 10px 24px rgba(255,79,191,0.22);
+    }
+
+    .btn.ghost {
+      background: rgba(255,255,255,0.05);
+    }
+
+    .btn.active-tool {
+      border-color: transparent;
+      background: linear-gradient(90deg, rgba(139,92,246,0.96), rgba(255,79,191,0.96));
+      box-shadow: 0 10px 24px rgba(139,92,246,0.24);
+    }
+
+    .tool-row, .action-row, .choice-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .control-group {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .control-group label {
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .range-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .range-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--pink);
+    }
+
+    .value-chip {
+      min-width: 44px;
+      text-align: center;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.08);
+      font-weight: 900;
+    }
+
+    select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #1a1430;
+      color: white;
+      outline: none;
+    }
+
+    .canvas-panel {
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .canvas-wrap {
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02)),
+        #120d20;
+      min-height: 540px;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 540px;
+      cursor: crosshair;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot.dog { background: var(--dog); }
+    .dot.cat { background: var(--cat); }
+    .dot.new { background: var(--new); border: 2px solid #fff4a3; }
+    .dot.neighbor { background: white; box-shadow: 0 0 0 3px rgba(255,255,255,0.18); }
+    .dot.outlier { background: #ffffff; box-shadow: 0 0 0 3px rgba(255,79,191,0.30); }
+
+    .shape-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.07);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .footnote {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    .big-feedback {
+      font-size: 1.02rem;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+
+    .success-text { color: var(--success); }
+    .warning-text { color: var(--warning); }
+    .danger-text { color: var(--danger); }
+
+    .info-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .inline-stats {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .placeholder-box {
+      padding: 18px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .quiz-progress {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 6px;
+    }
+    #level10Endscreen {
+      border-color: rgba(53,211,153,0.35);
+      background: rgba(53,211,153,0.08);
+    }
+
+    @media (max-width: 980px) {
+      .topbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .status-row {
+        justify-content: flex-start;
+      }
+
+      .progress-shell {
+        width: 100%;
+        max-width: 320px;
+      }
+
+      .level-screen {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <div class="brand">KNN Academy</div>
+        <div class="subline" id="topSubtitle">Lerne K-Nearest Neighbors spielerisch.</div>
+      </div>
+
+      <div class="status-row">
+        <div class="pill"><strong>Level:</strong> <span id="topLevelLabel">Startseite</span></div>
+        <div class="pill"><strong>Titel:</strong> <span id="playerTitle">noop</span></div>
+        <div class="pill"><strong>Fortschritt:</strong> <span id="progressLabel">0/10</span></div>
+        <div class="progress-shell">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section id="homeScreen" class="screen home-screen active">
+        <div class="hero-card">
+          <h1 class="hero-title">Willkommen in der KNN Academy</h1>
+          <p class="hero-text">
+            Diese Single-Page-Web-App erklärt den K-Nearest-Neighbor-Algorithmus als Lernspiel.
+            Starte bei Level 1 und arbeite dich bis Level 7 durch. Neue Level werden erst
+            freigeschaltet, wenn das jeweils vorherige abgeschlossen wurde.
+          </p>
+        </div>
+        <div class="level-grid" id="levelGrid"></div>
+      </section>
+
+      <section id="level1Screen" class="screen level-screen">
+        <div class="card side-panel">
+          <div>
+            <h2 class="panel-title">Level 1 - Tutorial</h2>
+            <p class="panel-text">
+              Setze selbst Punkte für Dog, Cat und New Data. Beobachte, wie KNN die nächsten Nachbarn
+              sucht und eine Mehrheitsentscheidung trifft.
+            </p>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Mission</h3>
+            <ol class="step-list">
+              <li>Setze mindestens einen Dog-Punkt.</li>
+              <li>Setze mindestens einen Cat-Punkt.</li>
+              <li>Setze mindestens einen New-Data-Punkt.</li>
+              <li>Beobachte die k nächsten Nachbarn und die Vorhersage.</li>
+            </ol>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Werkzeuge</h3>
+            <div class="tool-row">
+              <button class="btn active-tool" id="toolDog">Add Dog</button>
+              <button class="btn" id="toolCat">Add Cat</button>
+              <button class="btn" id="toolNew">Add New Data</button>
+            </div>
+
+            <div class="control-group" style="margin-top:14px;">
+              <label for="kSlider1">k-Wert</label>
+              <div class="range-row">
+                <input type="range" id="kSlider1" min="1" max="9" step="2" value="3" />
+                <div class="value-chip" id="kValue1">3</div>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label for="metric1">Distanzmetrik</label>
+              <select id="metric1">
+                <option value="euclidean">Euclidean</option>
+                <option value="manhattan">Manhattan</option>
+              </select>
+            </div>
+
+            <div class="action-row">
+              <button class="btn ghost" id="resetLevel1">Canvas leeren</button>
+              <button class="btn primary" id="completeLevel1Btn">Level prüfen</button>
+              <button class="btn ghost" data-home>Zur Startseite</button>
+            </div>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Tipps</h3>
+            <ul class="step-list">
+              <li>Setze zuerst ein paar Dog-Punkte und Cat-Punkte an unterschiedliche Orte.</li>
+              <li>Platziere dann New Data dazwischen.</li>
+              <li>Ändere k und die Distanzmetrik, um die Entscheidung zu vergleichen.</li>
+            </ul>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Status</h3>
+            <div id="level1Status" class="big-feedback warning-text">
+              Setze Punkte ins Canvas, um das Tutorial abzuschließen.
+            </div>
+            <p class="footnote" id="level1Counts">Dogs: 0 | Cats: 0 | New Data: 0</p>
+          </div>
+        </div>
+
+        <div class="card canvas-panel">
+          <div class="box">
+            <h3 class="mini-title">Visualisierung</h3>
+            <div class="legend">
+              <span class="legend-item"><span class="dot dog"></span> Dog</span>
+              <span class="legend-item"><span class="dot cat"></span> Cat</span>
+              <span class="legend-item"><span class="dot new"></span> New Data</span>
+              <span class="legend-item"><span class="dot neighbor"></span> Nachbar</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="canvas1" width="900" height="540"></canvas>
+          </div>
+          <p class="footnote">
+            Die Umrandung des New-Data-Punktes zeigt die vorhergesagte Klasse.
+          </p>
+        </div>
+      </section>
+
+      <section id="level2Screen" class="screen level-screen">
+        <div class="card side-panel">
+          <div>
+            <h2 class="panel-title">Level 2 - Nachbarn finden</h2>
+            <p class="panel-text">
+              Hier ist die Punktwolke fest. Entscheide bei k = 3, welche Klasse KNN für den gelben Punkt wählen würde.
+            </p>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Mission</h3>
+            <p class="panel-text">
+              Wähle Dog oder Cat. Auf Wunsch kannst du dir zuerst die drei nächsten Nachbarn anzeigen lassen.
+            </p>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Deine Entscheidung</h3>
+            <div class="choice-row">
+              <button class="btn" id="level2GuessDog">Dog</button>
+              <button class="btn" id="level2GuessCat">Cat</button>
+              <button class="btn ghost" id="level2Reveal">Nachbarn anzeigen</button>
+              <button class="btn ghost" data-home>Zur Startseite</button>
+            </div>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Feedback</h3>
+            <div id="level2Feedback" class="big-feedback warning-text">
+              Wähle eine Klasse oder zeige zuerst die Nachbarn an.
+            </div>
+          </div>
+        </div>
+
+        <div class="card canvas-panel">
+          <div class="box">
+            <h3 class="mini-title">Punktwolke</h3>
+            <div class="legend">
+              <span class="legend-item"><span class="dot dog"></span> Dog</span>
+              <span class="legend-item"><span class="dot cat"></span> Cat</span>
+              <span class="legend-item"><span class="dot new"></span> New Data</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="canvas2" width="900" height="540"></canvas>
+          </div>
+          <p class="footnote">In diesem Level ist k = 3 und die Metrik Euclidean fest vorgegeben.</p>
+        </div>
+      </section>
+
+      <section id="level3Screen" class="screen level-screen">
+        <div class="card side-panel">
+          <div>
+            <h2 class="panel-title">Level 3 - Mit k spielen</h2>
+            <p class="panel-text">
+              Gleiche Punktwolke, gleicher New-Data-Punkt - aber du veränderst k und beobachtest,
+              wie sich die KNN-Entscheidung dadurch ändern kann.
+            </p>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Mission</h3>
+            <ol class="step-list">
+              <li>Teste k = 1, 3, 5 und 7.</li>
+              <li>Beobachte, wann die Vorhersage umspringt.</li>
+              <li>Schließe das Level ab, nachdem du mindestens zwei verschiedene k-Werte getestet hast.</li>
+            </ol>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Steuerung</h3>
+            <div class="control-group">
+              <label for="level3K">k-Wert</label>
+              <div class="range-row">
+                <input type="range" id="level3K" min="1" max="7" step="2" value="1" />
+                <div class="value-chip" id="level3KValue">1</div>
+              </div>
+            </div>
+
+            <div class="action-row">
+              <button class="btn primary" id="completeLevel3Btn">Level abschließen</button>
+              <button class="btn ghost" data-home>Zur Startseite</button>
+            </div>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Live-Ergebnis</h3>
+            <div id="level3Result" class="big-feedback warning-text">
+              Ändere k, um die Entscheidung zu untersuchen.
+            </div>
+            <p class="footnote" id="level3Details">Noch kein Vergleich gespeichert.</p>
+          </div>
+        </div>
+
+        <div class="card canvas-panel">
+          <div class="box">
+            <h3 class="mini-title">Visualisierung</h3>
+            <div class="legend">
+              <span class="legend-item"><span class="dot dog"></span> Dog</span>
+              <span class="legend-item"><span class="dot cat"></span> Cat</span>
+              <span class="legend-item"><span class="dot new"></span> New Data</span>
+              <span class="legend-item"><span class="dot neighbor"></span> Nachbarn</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="canvas3" width="900" height="540"></canvas>
+          </div>
+          <p class="footnote">Hier geht es darum, dass derselbe Punkt bei anderem k anders klassifiziert werden kann.</p>
+        </div>
+      </section>
+
+      <section id="level4Screen" class="screen level-screen">
+
+    
+
+
+        <div class="card side-panel">
+          <div>
+            <h2 class="panel-title">Level 4 - KNN-Quiz</h2>
+            <p class="panel-text">
+              Mehrere kleine Quizfragen: Schau auf die Punktwolke und entscheide, welche Klasse KNN wählen würde.
+            </p>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Mission</h3>
+            <p class="panel-text">
+              Beantworte mindestens 3 von 4 Fragen richtig, um das Level abzuschließen.
+            </p>
+            <div class="quiz-progress" id="level4Progress">Frage 1 von 4 | Richtig: 0</div>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Antwort</h3>
+            <div class="choice-row">
+              <button class="btn" id="level4GuessDog">Dog</button>
+              <button class="btn" id="level4GuessCat">Cat</button>
+              <button class="btn ghost" id="level4Next">Nächste Frage</button>
+              <button class="btn ghost" data-home>Zur Startseite</button>
+            </div>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Feedback</h3>
+            <div id="level4Feedback" class="big-feedback warning-text">
+              Wähle Dog oder Cat.
+            </div>
+          </div>
+        </div>
+
+        <div class="card canvas-panel">
+          <div class="box">
+            <h3 class="mini-title">Quiz-Szene</h3>
+            <div class="legend">
+              <span class="legend-item"><span class="dot dog"></span> Dog</span>
+              <span class="legend-item"><span class="dot cat"></span> Cat</span>
+              <span class="legend-item"><span class="dot new"></span> New Data</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="canvas4" width="900" height="540"></canvas>
+          </div>
+          <p class="footnote">Sofortiges Feedback hilft dir, die Mehrheitsregel zu verinnerlichen.</p>
+        </div>
+      </section>
+
+      <section id="level5Screen" class="screen level-screen">
+        <div class="card side-panel">
+          <div>
+            <h2 class="panel-title">Level 5 - Entscheidungsgrenzen</h2>
+            <p class="panel-text">
+              KNN entscheidet lokal. Dieses Level zeigt das mit einem farbigen Raster:
+              Jede kleine Zelle bekommt die Klasse, die KNN dort vorhersagen würde.
+            </p>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Mission</h3>
+            <ol class="step-list">
+              <li>Ändere k zwischen 1, 3 und 5.</li>
+              <li>Beobachte, wie sich die farbigen Regionen verändern.</li>
+              <li>Schließe das Level ab, nachdem du die Grenzen untersucht hast.</li>
+            </ol>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Steuerung</h3>
+            <div class="control-group">
+              <label for="level5K">k-Wert</label>
+              <div class="range-row">
+                <input type="range" id="level5K" min="1" max="5" step="2" value="3" />
+                <div class="value-chip" id="level5KValue">3</div>
+              </div>
+            </div>
+            <div class="action-row">
+              <button class="btn primary" id="completeLevel5Btn">Level abschließen</button>
+              <button class="btn ghost" data-home>Zur Startseite</button>
+            </div>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Hinweis</h3>
+            <div id="level5Info" class="big-feedback success-text">
+              Jede gefärbte Rasterzelle zeigt die lokale Vorhersage von KNN.
+            </div>
+          </div>
+        </div>
+
+        <div class="card canvas-panel">
+          <div class="box">
+            <h3 class="mini-title">Raster-Visualisierung</h3>
+            <div class="legend">
+              <span class="legend-item"><span class="dot dog"></span> Dog-Region</span>
+              <span class="legend-item"><span class="dot cat"></span> Cat-Region</span>
+              <span class="legend-item"><span class="dot new"></span> Trainingspunkt</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="canvas5" width="900" height="540"></canvas>
+          </div>
+          <p class="footnote">Die Grenzen wirken bei kleinem k oft zackiger, bei größerem k meist glatter.</p>
+        </div>
+      </section>
+
+      <section id="level6Screen" class="screen level-screen">
+        <div class="card side-panel">
+          <div>
+            <h2 class="panel-title">Level 6 - Ausreißer & Robustheit</h2>
+            <p class="panel-text">
+              Ausreißer können die Entscheidung beeinflussen - besonders bei kleinen k-Werten.
+              Schalte sie an und aus und beobachte die Folgen.
+            </p>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Mission</h3>
+            <ol class="step-list">
+              <li>Vergleiche die Vorhersage mit und ohne Ausreißer.</li>
+              <li>Teste mindestens zwei k-Werte.</li>
+              <li>Schließe das Level ab, wenn du den Effekt verstanden hast.</li>
+            </ol>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Steuerung</h3>
+            <div class="control-group">
+              <label for="level6K">k-Wert</label>
+              <div class="range-row">
+                <input type="range" id="level6K" min="1" max="7" step="2" value="3" />
+                <div class="value-chip" id="level6KValue">3</div>
+              </div>
+            </div>
+            <div class="action-row">
+              <button class="btn" id="toggleOutliersBtn">Ausreißer: An</button>
+              <button class="btn primary" id="completeLevel6Btn">Level abschließen</button>
+              <button class="btn ghost" data-home>Zur Startseite</button>
+            </div>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Live-Ergebnis</h3>
+            <div id="level6Result" class="big-feedback warning-text">
+              Vergleiche die Klassifikation mit und ohne Ausreißer.
+            </div>
+            <p class="footnote" id="level6Details">Ausreißer können lokale Entscheidungen kippen.</p>
+          </div>
+        </div>
+
+        <div class="card canvas-panel">
+          <div class="box">
+            <h3 class="mini-title">Visualisierung</h3>
+            <div class="legend">
+              <span class="legend-item"><span class="dot dog"></span> Dog</span>
+              <span class="legend-item"><span class="dot cat"></span> Cat</span>
+              <span class="legend-item"><span class="dot new"></span> New Data</span>
+              <span class="legend-item"><span class="dot outlier"></span> Ausreißer</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="canvas6" width="900" height="540"></canvas>
+          </div>
+          <p class="footnote">Robustheit bedeutet hier: Wie stabil bleibt die Entscheidung trotz ungewöhnlicher Punkte?</p>
+        </div>
+      </section>
+
+      <section id="level7Screen" class="screen level-screen">
+        <div class="card side-panel">
+          <div>
+            <h2 class="panel-title">Level 7 - Distanzmetriken & Nachbarschaftsformen</h2>
+            <p class="panel-text">
+              Euclidean und Manhattan messen Entfernung unterschiedlich. Dadurch ändern sich
+              Nachbarschaftsform, Nachbarwahl und manchmal auch die Klassifikation.
+            </p>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Mission</h3>
+            <ol class="step-list">
+              <li>Wechsle zwischen Euclidean und Manhattan.</li>
+              <li>Teste mehrere k-Werte.</li>
+              <li>Beobachte Kreis vs. Raute und die Wahl der Nachbarn.</li>
+            </ol>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Steuerung</h3>
+            <div class="control-group">
+              <label for="level7Metric">Distanzmetrik</label>
+              <select id="level7Metric">
+                <option value="euclidean">Euclidean</option>
+                <option value="manhattan">Manhattan</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label for="level7K">k-Wert</label>
+              <div class="range-row">
+                <input type="range" id="level7K" min="1" max="7" step="2" value="3" />
+                <div class="value-chip" id="level7KValue">3</div>
+              </div>
+            </div>
+
+            <div class="action-row">
+              <button class="btn primary" id="completeLevel7Btn">Level abschließen</button>
+              <button class="btn ghost" data-home>Zur Startseite</button>
+            </div>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Live-Ergebnis</h3>
+            <div id="level7Result" class="big-feedback success-text">
+              KNN analysiert den gelben Punkt auf Basis der gewählten Einstellungen.
+            </div>
+            <p class="footnote" id="level7Details">
+              Beobachte, wie sich Form, Nachbarn und Entscheidung verändern.
+            </p>
+          </div>
+        </div>
+
+        <div class="card canvas-panel">
+          <div class="box">
+            <h3 class="mini-title">Visualisierung</h3>
+            <div class="legend">
+              <span class="legend-item"><span class="dot dog"></span> Dog</span>
+              <span class="legend-item"><span class="dot cat"></span> Cat</span>
+              <span class="legend-item"><span class="dot new"></span> New Data</span>
+              <span class="legend-item"><span class="dot neighbor"></span> k-Nachbarn</span>
+              <span class="shape-chip" id="shapeHint">Form: Kreis</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="canvas7" width="900" height="540"></canvas>
+          </div>
+          <p class="footnote">
+            Die gezeichnete Form zeigt den Abstand des äußersten aktuell gewählten Nachbarn.
+          </p>
+        </div>
+      </section>
+
+  <section id="level8Screen" class="screen level-screen">
+        <div class="card side-panel">
+          <div>
+            <h2 class="panel-title">Level 8 - Mini-Projekte</h2>
+            <p class="panel-text">
+              Drei kleine Alltagsszenarien. Vergleiche KNN-Entscheidungen und entscheide jeweils die passende Klasse.
+            </p>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Mission</h3>
+            <ol class="step-list">
+              <li>Spiele 3 Szenarien durch.</li>
+              <li>Pruefe jeweils die KNN-Entscheidung.</li>
+              <li>Schliesse Level 8 mit mindestens 2 richtigen Antworten ab.</li>
+            </ol>
+            <div class="quiz-progress" id="level8Progress">Szenario 1 von 3 | Richtig: 0</div>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Szenario</h3>
+            <p class="panel-text" id="level8ScenarioText">Lade Szenario...</p>
+            <p class="footnote" id="level8ScenarioMeta">k = 3 | Metrik: Euclidean</p>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Antwort</h3>
+            <div class="choice-row">
+              <button class="btn" id="level8GuessDog">Dog</button>
+              <button class="btn" id="level8GuessCat">Cat</button>
+              <button class="btn ghost" id="level8Reveal">KNN-Vergleich zeigen</button>
+              <button class="btn ghost" id="level8Next">Naechstes Szenario</button>
+              <button class="btn ghost" data-home>Zur Startseite</button>
+            </div>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Feedback</h3>
+            <div id="level8Feedback" class="big-feedback warning-text">Waehle Dog oder Cat.</div>
+            <p class="footnote" id="level8Compare">Noch kein Vergleich angezeigt.</p>
+          </div>
+        </div>
+
+        <div class="card canvas-panel">
+          <div class="box">
+            <h3 class="mini-title">Mini-Projekt</h3>
+            <div class="legend">
+              <span class="legend-item"><span class="dot dog"></span> Dog</span>
+              <span class="legend-item"><span class="dot cat"></span> Cat</span>
+              <span class="legend-item"><span class="dot new"></span> New Data</span>
+              <span class="legend-item"><span class="dot neighbor"></span> Nachbarn</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="canvas8" width="900" height="540"></canvas>
+          </div>
+          <p class="footnote">Die Szenarien nutzen absichtlich unterschiedliche Punktlagen, damit du KNN in kleinen Anwendungen erkennst.</p>
+        </div>
+      </section>
+
+      <section id="level9Screen" class="screen level-screen">
+        <div class="card side-panel">
+          <div>
+            <h2 class="panel-title">Level 9 - Grenzen von KNN</h2>
+            <p class="panel-text">
+              Vergleiche kleine und grosse k-Werte. So siehst du, wie KNN zu empfindlich oder zu grob werden kann.
+            </p>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Mission</h3>
+            <ol class="step-list">
+              <li>Vergleiche k = 1, 3, 7 und 11.</li>
+              <li>Beobachte, wann die Entscheidung lokal springt.</li>
+              <li>Ordne am Ende Underfitting und Overfitting korrekt zu.</li>
+            </ol>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Steuerung</h3>
+            <div class="control-group">
+              <label for="level9K">k-Wert</label>
+              <div class="range-row">
+                <input type="range" id="level9K" min="1" max="11" step="2" value="1" />
+                <div class="value-chip" id="level9KValue">1</div>
+              </div>
+            </div>
+            <div class="action-row">
+              <button class="btn" id="level9GuessOver">Overfitting = kleines k</button>
+              <button class="btn" id="level9GuessUnder">Underfitting = grosses k</button>
+              <button class="btn primary" id="level9Check">Level pruefen</button>
+              <button class="btn ghost" data-home>Zur Startseite</button>
+            </div>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Erklaerung</h3>
+            <div id="level9Feedback" class="big-feedback warning-text">Bewege den k-Regler und beobachte die Wirkung.</div>
+            <p class="footnote" id="level9Details">k = 1 reagiert sehr lokal. Grosse k-Werte mitteln staerker.</p>
+          </div>
+        </div>
+
+        <div class="card canvas-panel">
+          <div class="box">
+            <h3 class="mini-title">Vergleich</h3>
+            <div class="legend">
+              <span class="legend-item"><span class="dot dog"></span> Dog</span>
+              <span class="legend-item"><span class="dot cat"></span> Cat</span>
+              <span class="legend-item"><span class="dot new"></span> Testpunkt</span>
+              <span class="legend-item"><span class="dot outlier"></span> Ausreisser</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="canvas9" width="900" height="540"></canvas>
+          </div>
+          <p class="footnote">Kleines k kann auf einzelne Nachbarn ueberreagieren. Grosses k kann lokale Struktur verwischen.</p>
+        </div>
+      </section>
+
+      <section id="level10Screen" class="screen level-screen">
+        <div class="card side-panel">
+          <div>
+            <h2 class="panel-title">Level 10 - Finale Challenge</h2>
+            <p class="panel-text">
+              Mehrere Aufgaben hintereinander. Erreiche die Bestehensgrenze, um die Academy abzuschliessen.
+            </p>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Mission</h3>
+            <p class="panel-text">Beantworte 5 Aufgaben. Bestehensgrenze: mindestens 4 richtige Antworten.</p>
+            <div class="quiz-progress" id="level10Progress">Aufgabe 1 von 5 | Punkte: 0</div>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Aufgabe</h3>
+            <p class="panel-text" id="level10TaskText">Lade Aufgabe...</p>
+            <p class="footnote" id="level10TaskMeta">k = 3 | Metrik: Euclidean</p>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Antwort</h3>
+            <div class="choice-row">
+              <button class="btn" id="level10GuessDog">Dog</button>
+              <button class="btn" id="level10GuessCat">Cat</button>
+              <button class="btn ghost" id="level10Next">Naechste Aufgabe</button>
+              <button class="btn ghost" id="level10Retry">Neu starten</button>
+              <button class="btn ghost" data-home>Zur Startseite</button>
+            </div>
+          </div>
+
+          <div class="box">
+            <h3 class="mini-title">Feedback</h3>
+            <div id="level10Feedback" class="big-feedback warning-text">Waehle Dog oder Cat.</div>
+            <p class="footnote" id="level10ScoreLine">Noch keine Antwort abgegeben.</p>
+          </div>
+
+          <div class="box" id="level10Endscreen" style="display:none;">
+            <h3 class="mini-title">Abschluss</h3>
+            <div id="level10EndText" class="big-feedback success-text">Geschafft.</div>
+          </div>
+        </div>
+
+        <div class="card canvas-panel">
+          <div class="box">
+            <h3 class="mini-title">Finale Szene</h3>
+            <div class="legend">
+              <span class="legend-item"><span class="dot dog"></span> Dog</span>
+              <span class="legend-item"><span class="dot cat"></span> Cat</span>
+              <span class="legend-item"><span class="dot new"></span> New Data</span>
+              <span class="legend-item"><span class="dot neighbor"></span> Nachbarn</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="canvas10" width="900" height="540"></canvas>
+          </div>
+          <p class="footnote">Im Finale zaehlt dein Gesamtverstaendnis fuer Nachbarn, Mehrheiten und passende k-Werte.</p>
+        </div>
+      </section>
+
+      <section id="placeholderScreen" class="screen level-screen">
+        <div class="card side-panel">
+          <div>
+            <h2 class="panel-title" id="placeholderTitle">Level</h2>
+            <p class="panel-text" id="placeholderIntro">
+              Dieses Level ist sichtbar, aber in dieser Version noch nicht interaktiv umgesetzt.
+            </p>
+          </div>
+
+          <div class="placeholder-box" id="placeholderText"></div>
+
+          <div class="action-row">
+            <button class="btn ghost" data-home>Zur Startseite</button>
+          </div>
+        </div>
+
+        <div class="card canvas-panel">
+          <div class="placeholder-box">
+            In dieser Testversion sind Level 1 bis 7 spielbar. Level 8 bis 10 sind als nächste Ausbaustufe vorbereitet.
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "knn-academy-progress-v3";
+
+    const levels = [
+      { id: 1, title: "Tutorial", short: "Setze selbst Dog-, Cat- und New-Data-Punkte und beobachte KNN live." },
+      { id: 2, title: "Nachbarn finden", short: "Entscheide bei fester Punktwolke, welche Klasse KNN wählen würde." },
+      { id: 3, title: "Mit k spielen", short: "Erkunde, wie andere k-Werte die gleiche Szene anders klassifizieren." },
+      { id: 4, title: "KNN-Quiz", short: "Beantworte mehrere schnelle Dog/Cat-Fragen mit sofortigem Feedback." },
+      { id: 5, title: "Entscheidungsgrenzen", short: "Sieh mit einem Raster, wie KNN den Raum lokal einfärbt." },
+      { id: 6, title: "Ausreißer & Robustheit", short: "Schalte Ausreißer an und aus und beobachte die Effekte." },
+      { id: 7, title: "Distanzmetriken", short: "Vergleiche Euclidean und Manhattan samt Form der Nachbarschaft." },
+      { id: 8, title: "Mini-Projekte", short: "Wende KNN auf kleine alltagsnahe Szenarien an." },
+      { id: 9, title: "Grenzen von KNN", short: "Erlebe intuitiv Overfitting und Underfitting." },
+      { id: 10, title: "Finale Challenge", short: "Abschlussaufgabe mit mehreren New-Data-Punkten." }
+    ];
+
+
+    const placeholderDescriptions = {
+      8: "Level 8 ist für kleine Szenarien wie Haustiere, Pflanzen oder Zahlenpunkte vorgesehen, in denen du eigene Entscheidungen triffst und sie mit KNN vergleichst.",
+      9: "Level 9 wird zeigen, warum sehr kleine und sehr große k-Werte problematisch sein können: Overfitting versus Underfitting.",
+      10: "Level 10 ist die kombinierte Abschlussaufgabe mit mehreren Fällen und einem finalen Titelgewinn."
+    };
+
+    const state = loadState();
+
+  const screens = {
+  home: byId('homeScreen'),
+  level1: byId('level1Screen'),
+  level2: byId('level2Screen'),
+  level3: byId('level3Screen'),
+  level4: byId('level4Screen'),
+  level5: byId('level5Screen'),
+  level6: byId('level6Screen'),
+  level7: byId('level7Screen'),
+  level8: byId('level8Screen'),
+  level9: byId('level9Screen'),
+  level10: byId('level10Screen'),
+  placeholder: byId('placeholderScreen')
+};
+
+    const levelGrid = byId("levelGrid");
+    const topLevelLabel = byId("topLevelLabel");
+    const topSubtitle = byId("topSubtitle");
+    const playerTitleEl = byId("playerTitle");
+    const progressLabel = byId("progressLabel");
+    const progressBar = byId("progressBar");
+
+    const placeholderTitle = byId("placeholderTitle");
+    const placeholderIntro = byId("placeholderIntro");
+    const placeholderText = byId("placeholderText");
+
+    const level1 = {
+      canvas: byId("canvas1"),
+      ctx: byId("canvas1").getContext("2d"),
+      tool: "dog",
+      points: [],
+      kSlider: byId("kSlider1"),
+      kValue: byId("kValue1"),
+      metric: byId("metric1"),
+      status: byId("level1Status"),
+      counts: byId("level1Counts")
+    };
+
+    const level2 = {
+      canvas: byId("canvas2"),
+      ctx: byId("canvas2").getContext("2d"),
+      points: [
+        { x: 180, y: 150, type: "dog" },
+        { x: 240, y: 230, type: "dog" },
+        { x: 310, y: 170, type: "dog" },
+        { x: 550, y: 180, type: "cat" },
+        { x: 610, y: 250, type: "cat" },
+        { x: 680, y: 160, type: "cat" },
+        { x: 420, y: 250, type: "dog" },
+        { x: 480, y: 320, type: "cat" }
+      ],
+      newPoint: { x: 395, y: 210, type: "new" },
+      k: 3,
+      showNeighbors: false,
+      feedback: byId("level2Feedback")
+    };
+
+    const level3 = {
+      canvas: byId("canvas3"),
+      ctx: byId("canvas3").getContext("2d"),
+      points: [
+        { x: 220, y: 180, type: "dog" },
+        { x: 290, y: 220, type: "dog" },
+        { x: 330, y: 285, type: "dog" },
+        { x: 380, y: 150, type: "dog" },
+        { x: 540, y: 170, type: "cat" },
+        { x: 580, y: 230, type: "cat" },
+        { x: 610, y: 300, type: "cat" },
+        { x: 470, y: 350, type: "cat" }
+      ],
+      newPoint: { x: 440, y: 235, type: "new" },
+      slider: byId("level3K"),
+      value: byId("level3KValue"),
+      result: byId("level3Result"),
+      details: byId("level3Details"),
+      tested: new Set([1])
+    };
+
+    const level4 = {
+      canvas: byId("canvas4"),
+      ctx: byId("canvas4").getContext("2d"),
+      feedback: byId("level4Feedback"),
+      progress: byId("level4Progress"),
+      current: 0,
+      answered: false,
+      correctCount: 0,
+      questions: [
+        {
+          k: 3,
+          metric: "euclidean",
+          points: [
+            { x: 180, y: 160, type: "dog" },
+            { x: 260, y: 230, type: "dog" },
+            { x: 300, y: 150, type: "dog" },
+            { x: 560, y: 180, type: "cat" },
+            { x: 620, y: 240, type: "cat" },
+            { x: 680, y: 160, type: "cat" }
+          ],
+          newPoint: { x: 375, y: 205, type: "new" }
+        },
+        {
+          k: 3,
+          metric: "euclidean",
+          points: [
+            { x: 220, y: 160, type: "dog" },
+            { x: 310, y: 180, type: "dog" },
+            { x: 370, y: 260, type: "cat" },
+            { x: 520, y: 140, type: "cat" },
+            { x: 580, y: 250, type: "cat" },
+            { x: 450, y: 320, type: "dog" }
+          ],
+          newPoint: { x: 430, y: 220, type: "new" }
+        },
+        {
+          k: 5,
+          metric: "euclidean",
+          points: [
+            { x: 180, y: 200, type: "dog" },
+            { x: 260, y: 150, type: "dog" },
+            { x: 320, y: 260, type: "dog" },
+            { x: 540, y: 180, type: "cat" },
+            { x: 610, y: 230, type: "cat" },
+            { x: 650, y: 320, type: "cat" },
+            { x: 450, y: 250, type: "cat" }
+          ],
+          newPoint: { x: 395, y: 225, type: "new" }
+        },
+        {
+          k: 3,
+          metric: "manhattan",
+          points: [
+            { x: 220, y: 120, type: "dog" },
+            { x: 280, y: 220, type: "dog" },
+            { x: 340, y: 340, type: "dog" },
+            { x: 560, y: 140, type: "cat" },
+            { x: 620, y: 240, type: "cat" },
+            { x: 520, y: 350, type: "cat" }
+          ],
+          newPoint: { x: 430, y: 235, type: "new" }
+        }
+      ]
+    };
+
+    const level5 = {
+      canvas: byId("canvas5"),
+      ctx: byId("canvas5").getContext("2d"),
+      slider: byId("level5K"),
+      value: byId("level5KValue"),
+      points: [
+        { x: 170, y: 150, type: "dog" },
+        { x: 260, y: 250, type: "dog" },
+        { x: 350, y: 170, type: "dog" },
+        { x: 250, y: 380, type: "dog" },
+        { x: 580, y: 150, type: "cat" },
+        { x: 650, y: 230, type: "cat" },
+        { x: 560, y: 350, type: "cat" },
+        { x: 450, y: 420, type: "cat" }
+      ]
+    };
+
+    const level6 = {
+      canvas: byId("canvas6"),
+      ctx: byId("canvas6").getContext("2d"),
+      slider: byId("level6K"),
+      value: byId("level6KValue"),
+      result: byId("level6Result"),
+      details: byId("level6Details"),
+      includeOutliers: true,
+      basePoints: [
+        { x: 180, y: 170, type: "dog" },
+        { x: 260, y: 250, type: "dog" },
+        { x: 340, y: 160, type: "dog" },
+        { x: 570, y: 170, type: "cat" },
+        { x: 640, y: 260, type: "cat" },
+        { x: 560, y: 340, type: "cat" }
+      ],
+      outliers: [
+        { x: 490, y: 205, type: "cat", outlier: true },
+        { x: 470, y: 240, type: "cat", outlier: true }
+      ],
+      newPoint: { x: 410, y: 220, type: "new" },
+      testedStates: new Set()
+    };
+
+    const level7 = {
+      canvas: byId("canvas7"),
+      ctx: byId("canvas7").getContext("2d"),
+      metric: byId("level7Metric"),
+      slider: byId("level7K"),
+      value: byId("level7KValue"),
+      result: byId("level7Result"),
+      details: byId("level7Details"),
+      shapeHint: byId("shapeHint"),
+      points: [
+        { x: 210, y: 130, type: "dog" },
+        { x: 270, y: 250, type: "dog" },
+        { x: 330, y: 190, type: "dog" },
+        { x: 280, y: 360, type: "dog" },
+        { x: 570, y: 130, type: "cat" },
+        { x: 650, y: 210, type: "cat" },
+        { x: 600, y: 330, type: "cat" },
+        { x: 500, y: 390, type: "cat" },
+        { x: 440, y: 170, type: "dog" },
+        { x: 470, y: 260, type: "cat" },
+        { x: 380, y: 320, type: "dog" },
+        { x: 530, y: 280, type: "cat" }
+      ],
+      newPoint: { x: 430, y: 250, type: "new" }
+    };
+
+    init();
+
+    function init() {
+      bindGlobalHomeButtons();
+      bindLevelButtons();
+      renderHome();
+      drawLevel1();
+      drawLevel2();
+      drawLevel3();
+      drawLevel4();
+      drawLevel5();
+      drawLevel6();
+      drawLevel7();
+      updateTopBar("Startseite");
+      updateLevel1Status();
+    }
+
+    function bindGlobalHomeButtons() {
+      document.querySelectorAll("[data-home]").forEach(btn => {
+        btn.addEventListener("click", showHome);
+      });
+    }
+
+const level8State = {
+  index: 0,
+  correct: 0,
+  answered: false,
+  revealed: false,
+  scenes: [
+    {
+      text: "Mini-Projekt 1: Ein neuer Punkt liegt nahe bei einer kompakten Dog-Gruppe, aber etwas weiter von Cats entfernt.",
+      k: 3,
+      metric: "euclidean",
+      points: [
+        { x: 190, y: 180, label: "dog" }, { x: 250, y: 210, label: "dog" }, { x: 230, y: 270, label: "dog" },
+        { x: 640, y: 140, label: "cat" }, { x: 710, y: 210, label: "cat" }, { x: 650, y: 300, label: "cat" }
+      ],
+      query: { x: 305, y: 220 }
+    },
+    {
+      text: "Mini-Projekt 2: Der neue Punkt liegt zwischen zwei Gruppen. Hier entscheidet die lokale Mehrheit.",
+      k: 5,
+      metric: "euclidean",
+      points: [
+        { x: 250, y: 120, label: "dog" }, { x: 300, y: 170, label: "dog" }, { x: 330, y: 250, label: "dog" },
+        { x: 430, y: 180, label: "cat" }, { x: 470, y: 240, label: "cat" }, { x: 520, y: 300, label: "cat" }, { x: 470, y: 120, label: "cat" }
+      ],
+      query: { x: 390, y: 210 }
+    },
+    {
+      text: "Mini-Projekt 3: Ein einzelner Gegenpunkt existiert, aber KNN soll sich nicht nur von einem Ausreisser leiten lassen.",
+      k: 3,
+      metric: "manhattan",
+      points: [
+        { x: 180, y: 350, label: "dog" }, { x: 240, y: 300, label: "dog" }, { x: 280, y: 360, label: "dog" },
+        { x: 560, y: 170, label: "cat" }, { x: 620, y: 220, label: "cat" }, { x: 670, y: 160, label: "cat" },
+        { x: 360, y: 250, label: "cat" }
+      ],
+      query: { x: 305, y: 285 }
+    }
+  ]
+};
+
+const level9State = {
+  k: 1,
+  answeredOver: false,
+  answeredUnder: false,
+  points: [
+    { x: 160, y: 170, label: "dog" }, { x: 220, y: 210, label: "dog" }, { x: 280, y: 260, label: "dog" },
+    { x: 340, y: 300, label: "dog" }, { x: 390, y: 340, label: "dog" }, { x: 470, y: 360, label: "dog" },
+    { x: 650, y: 130, label: "cat" }, { x: 710, y: 170, label: "cat" }, { x: 760, y: 220, label: "cat" },
+    { x: 720, y: 300, label: "cat" }, { x: 650, y: 360, label: "cat" },
+    { x: 520, y: 240, label: "cat", outlier: true }
+  ],
+  query: { x: 470, y: 285 }
+};
+
+const level10State = {
+  index: 0,
+  score: 0,
+  answered: false,
+  tasks: [
+    {
+      text: "Aufgabe 1: Bestimme die Klasse des gelben Punkts.",
+      k: 3,
+      metric: "euclidean",
+      points: [
+        { x: 180, y: 150, label: "dog" }, { x: 250, y: 190, label: "dog" }, { x: 210, y: 260, label: "dog" },
+        { x: 650, y: 160, label: "cat" }, { x: 700, y: 240, label: "cat" }, { x: 620, y: 290, label: "cat" }
+      ],
+      query: { x: 305, y: 215 }
+    },
+    {
+      text: "Aufgabe 2: Achte auf die naechsten Nachbarn, nicht auf die Gesamtzahl aller Punkte.",
+      k: 5,
+      metric: "euclidean",
+      points: [
+        { x: 250, y: 130, label: "dog" }, { x: 290, y: 190, label: "dog" }, { x: 340, y: 250, label: "dog" }, { x: 400, y: 300, label: "dog" },
+        { x: 490, y: 150, label: "cat" }, { x: 530, y: 210, label: "cat" }, { x: 570, y: 260, label: "cat" }, { x: 610, y: 320, label: "cat" }
+      ],
+      query: { x: 440, y: 215 }
+    },
+    {
+      text: "Aufgabe 3: Hier ist die Metrik Manhattan. Das veraendert die Rangfolge leicht.",
+      k: 3,
+      metric: "manhattan",
+      points: [
+        { x: 170, y: 320, label: "dog" }, { x: 250, y: 280, label: "dog" }, { x: 300, y: 360, label: "dog" },
+        { x: 520, y: 170, label: "cat" }, { x: 610, y: 210, label: "cat" }, { x: 640, y: 300, label: "cat" }
+      ],
+      query: { x: 360, y: 270 }
+    },
+    {
+      text: "Aufgabe 4: Ein Ausreisser ist sichtbar. Lass dich nicht nur von ihm taeuschen.",
+      k: 5,
+      metric: "euclidean",
+      points: [
+        { x: 180, y: 360, label: "dog" }, { x: 230, y: 310, label: "dog" }, { x: 270, y: 370, label: "dog" }, { x: 320, y: 320, label: "dog" },
+        { x: 600, y: 130, label: "cat" }, { x: 660, y: 200, label: "cat" }, { x: 700, y: 290, label: "cat" }, { x: 390, y: 260, label: "cat" }
+      ],
+      query: { x: 345, y: 285 }
+    },
+    {
+      text: "Aufgabe 5: Finale Entscheidung - nutze alles, was du gelernt hast.",
+      k: 7,
+      metric: "euclidean",
+      points: [
+        { x: 190, y: 150, label: "dog" }, { x: 220, y: 230, label: "dog" }, { x: 260, y: 300, label: "dog" }, { x: 340, y: 360, label: "dog" },
+        { x: 560, y: 120, label: "cat" }, { x: 620, y: 180, label: "cat" }, { x: 680, y: 250, label: "cat" }, { x: 640, y: 340, label: "cat" }
+      ],
+      query: { x: 450, y: 245 }
+    }
+  ]
+};
+
+function knnDistance(a, b, metric) {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  return metric === "manhattan" ? Math.abs(dx) + Math.abs(dy) : Math.hypot(dx, dy);
+}
+
+function getKnnResult(points, query, k, metric) {
+  const ranked = points
+    .map((p, i) => ({ ...p, _idx: i, d: knnDistance(p, query, metric) }))
+    .sort((a, b) => a.d - b.d);
+  const neighbors = ranked.slice(0, k);
+  const dogs = neighbors.filter(p => p.label === "dog").length;
+  const cats = neighbors.filter(p => p.label === "cat").length;
+  const predicted = dogs > cats ? "dog" : "cat";
+  return { neighbors, dogs, cats, predicted };
+}
+
+function drawSceneOnCanvas(canvasId, points, query, opts = {}) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const { neighbors = [], prediction = null } = opts;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.strokeStyle = "rgba(255,255,255,0.08)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= canvas.width; x += 60) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+  }
+  for (let y = 0; y <= canvas.height; y += 60) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+  }
+
+  const neighborSet = new Set(neighbors.map(n => n._idx));
+
+  points.forEach((p, i) => {
+    const color = p.label === "dog" ? "#ff7b7b" : "#7aa2ff";
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.arc(p.x, p.y, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (p.outlier) {
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.stroke();
+    }
+
+    if (neighborSet.has(i)) {
+      ctx.beginPath();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(255,255,255,0.95)";
+      ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  });
+
+  ctx.beginPath();
+  ctx.fillStyle = "#ffe066";
+  ctx.arc(query.x, query.y, 12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = prediction === "dog" ? "#ff7b7b" : prediction === "cat" ? "#7aa2ff" : "#fff4a3";
+  ctx.stroke();
+}
+
+function setFeedback(el, text, type) {
+  if (!el) return;
+  el.className = "big-feedback " + (type === "success" ? "success-text" : type === "danger" ? "danger-text" : "warning-text");
+  el.textContent = text;
+}
+
+function maybeCompleteLevel(levelNumber) {
+  if (typeof completeLevel === "function") completeLevel(levelNumber);
+  else if (typeof markLevelComplete === "function") markLevelComplete(levelNumber);
+}
+
+function renderLevel8() {
+  const scene = level8State.scenes[level8State.index];
+  const res = getKnnResult(scene.points, scene.query, scene.k, scene.metric);
+  document.getElementById("level8ScenarioText").textContent = scene.text;
+  document.getElementById("level8ScenarioMeta").textContent = `k = ${scene.k} | Metrik: ${scene.metric === "manhattan" ? "Manhattan" : "Euclidean"}`;
+  document.getElementById("level8Progress").textContent = `Szenario ${level8State.index + 1} von ${level8State.scenes.length} | Richtig: ${level8State.correct}`;
+  drawSceneOnCanvas("canvas8", scene.points, scene.query, {
+    neighbors: level8State.revealed ? res.neighbors : [],
+    prediction: level8State.revealed || level8State.answered ? res.predicted : null
+  });
+}
+
+function answerLevel8(label) {
+  if (level8State.answered) return;
+  const scene = level8State.scenes[level8State.index];
+  const res = getKnnResult(scene.points, scene.query, scene.k, scene.metric);
+  level8State.answered = true;
+  level8State.revealed = true;
+  if (label === res.predicted) {
+    level8State.correct++;
+    setFeedback(document.getElementById("level8Feedback"), `Richtig. KNN waehlt ${res.predicted === "dog" ? "Dog" : "Cat"}.`, "success");
+  } else {
+    setFeedback(document.getElementById("level8Feedback"), `Nicht ganz. KNN waehlt ${res.predicted === "dog" ? "Dog" : "Cat"}.`, "danger");
+  }
+  document.getElementById("level8Compare").textContent = `Nachbarn: Dog ${res.dogs} | Cat ${res.cats} | Mehrheit: ${res.predicted === "dog" ? "Dog" : "Cat"}`;
+  renderLevel8();
+}
+
+function nextLevel8() {
+  if (!level8State.answered) return;
+  if (level8State.index < level8State.scenes.length - 1) {
+    level8State.index++;
+    level8State.answered = false;
+    level8State.revealed = false;
+    setFeedback(document.getElementById("level8Feedback"), "Waehle Dog oder Cat.", "warning");
+    document.getElementById("level8Compare").textContent = "Noch kein Vergleich angezeigt.";
+    renderLevel8();
+    return;
+  }
+  if (level8State.correct >= 2) {
+    setFeedback(document.getElementById("level8Feedback"), `Level geschafft. ${level8State.correct}/3 richtig.`, "success");
+    maybeCompleteLevel(8);
+  } else {
+    setFeedback(document.getElementById("level8Feedback"), `Noch nicht bestanden. ${level8State.correct}/3 richtig - benoetigt: 2.`, "danger");
+  }
+}
+
+function renderLevel9() {
+  const k = Number(level9State.k);
+  const res = getKnnResult(level9State.points, level9State.query, k, "euclidean");
+  document.getElementById("level9KValue").textContent = String(k);
+  document.getElementById("level9Details").textContent =
+    k <= 3
+      ? `k = ${k}: sehr lokal, stark empfindlich gegen einzelne Punkte oder Ausreisser.`
+      : `k = ${k}: glattere Entscheidung, aber lokale Muster koennen verloren gehen.`;
+  drawSceneOnCanvas("canvas9", level9State.points, level9State.query, { neighbors: res.neighbors, prediction: res.predicted });
+}
+
+function checkLevel9() {
+  if (level9State.answeredOver && level9State.answeredUnder) {
+    setFeedback(document.getElementById("level9Feedback"), "Richtig: kleines k beguenstigt Overfitting, grosses k beguenstigt Underfitting.", "success");
+    maybeCompleteLevel(9);
+  } else {
+    setFeedback(document.getElementById("level9Feedback"), "Noch unvollstaendig. Beide Zuordnungen muessen korrekt sein.", "danger");
+  }
+}
+
+function renderLevel10() {
+  const task = level10State.tasks[level10State.index];
+  const res = getKnnResult(task.points, task.query, task.k, task.metric);
+  document.getElementById("level10TaskText").textContent = task.text;
+  document.getElementById("level10TaskMeta").textContent = `k = ${task.k} | Metrik: ${task.metric === "manhattan" ? "Manhattan" : "Euclidean"}`;
+  document.getElementById("level10Progress").textContent = `Aufgabe ${level10State.index + 1} von ${level10State.tasks.length} | Punkte: ${level10State.score}`;
+  drawSceneOnCanvas("canvas10", task.points, task.query, {
+    neighbors: level10State.answered ? res.neighbors : [],
+    prediction: level10State.answered ? res.predicted : null
+  });
+}
+
+function answerLevel10(label) {
+  if (level10State.answered) return;
+  const task = level10State.tasks[level10State.index];
+  const res = getKnnResult(task.points, task.query, task.k, task.metric);
+  level10State.answered = true;
+  if (label === res.predicted) {
+    level10State.score++;
+    setFeedback(document.getElementById("level10Feedback"), `Richtig. KNN waehlt ${res.predicted === "dog" ? "Dog" : "Cat"}.`, "success");
+  } else {
+    setFeedback(document.getElementById("level10Feedback"), `Falsch. KNN waehlt ${res.predicted === "dog" ? "Dog" : "Cat"}.`, "danger");
+  }
+  document.getElementById("level10ScoreLine").textContent = `Zwischenstand: ${level10State.score}/${level10State.tasks.length}`;
+  renderLevel10();
+}
+
+function nextLevel10() {
+  if (!level10State.answered) return;
+  if (level10State.index < level10State.tasks.length - 1) {
+    level10State.index++;
+    level10State.answered = false;
+    setFeedback(document.getElementById("level10Feedback"), "Waehle Dog oder Cat.", "warning");
+    renderLevel10();
+    return;
+  }
+
+  const passed = level10State.score >= 4;
+  const end = document.getElementById("level10Endscreen");
+  const text = document.getElementById("level10EndText");
+  end.style.display = "block";
+  if (passed) {
+    text.className = "big-feedback success-text";
+    text.textContent = `Finale geschafft. ${level10State.score}/5 richtig - Titelanzeige und Fortschritt sollten jetzt komplett sein.`;
+    maybeCompleteLevel(10);
+  } else {
+    text.className = "big-feedback danger-text";
+    text.textContent = `Noch nicht bestanden. ${level10State.score}/5 richtig - benoetigt: 4.`;
+  }
+}
+
+function retryLevel10() {
+  level10State.index = 0;
+  level10State.score = 0;
+  level10State.answered = false;
+  document.getElementById("level10Endscreen").style.display = "none";
+  document.getElementById("level10ScoreLine").textContent = "Noch keine Antwort abgegeben.";
+  setFeedback(document.getElementById("level10Feedback"), "Waehle Dog oder Cat.", "warning");
+  renderLevel10();
+}
+
+document.getElementById("level8GuessDog")?.addEventListener("click", () => answerLevel8("dog"));
+document.getElementById("level8GuessCat")?.addEventListener("click", () => answerLevel8("cat"));
+document.getElementById("level8Reveal")?.addEventListener("click", () => {
+  const scene = level8State.scenes[level8State.index];
+  const res = getKnnResult(scene.points, scene.query, scene.k, scene.metric);
+  level8State.revealed = true;
+  document.getElementById("level8Compare").textContent = `Nachbarn: Dog ${res.dogs} | Cat ${res.cats} | Mehrheit: ${res.predicted === "dog" ? "Dog" : "Cat"}`;
+  renderLevel8();
+});
+document.getElementById("level8Next")?.addEventListener("click", nextLevel8);
+
+document.getElementById("level9K")?.addEventListener("input", e => {
+  level9State.k = Number(e.target.value);
+  renderLevel9();
+});
+document.getElementById("level9GuessOver")?.addEventListener("click", () => {
+  level9State.answeredOver = true;
+  setFeedback(document.getElementById("level9Feedback"), "Merksatz gespeichert: kleines k kann Overfitting beguenstigen.", "warning");
+});
+document.getElementById("level9GuessUnder")?.addEventListener("click", () => {
+  level9State.answeredUnder = true;
+  setFeedback(document.getElementById("level9Feedback"), "Merksatz gespeichert: grosses k kann Underfitting beguenstigen.", "warning");
+});
+document.getElementById("level9Check")?.addEventListener("click", checkLevel9);
+
+document.getElementById("level10GuessDog")?.addEventListener("click", () => answerLevel10("dog"));
+document.getElementById("level10GuessCat")?.addEventListener("click", () => answerLevel10("cat"));
+document.getElementById("level10Next")?.addEventListener("click", nextLevel10);
+document.getElementById("level10Retry")?.addEventListener("click", retryLevel10);
+
+const _openLevelOriginal = typeof openLevel === "function" ? openLevel : null;
+if (_openLevelOriginal) {
+  openLevel = function(levelNumber) {
+    _openLevelOriginal(levelNumber);
+    if (levelNumber === 8) renderLevel8();
+    if (levelNumber === 9) renderLevel9();
+    if (levelNumber === 10) renderLevel10();
+  };
+}
+
+
+
+    function bindLevelButtons() {
+      byId("toolDog").addEventListener("click", () => setLevel1Tool("dog"));
+      byId("toolCat").addEventListener("click", () => setLevel1Tool("cat"));
+      byId("toolNew").addEventListener("click", () => setLevel1Tool("new"));
+      level1.kSlider.addEventListener("input", () => {
+        level1.kValue.textContent = level1.kSlider.value;
+        drawLevel1();
+      });
+      level1.metric.addEventListener("change", drawLevel1);
+      level1.canvas.addEventListener("click", onLevel1CanvasClick);
+      byId("resetLevel1").addEventListener("click", resetLevel1);
+      byId("completeLevel1Btn").addEventListener("click", completeLevel1IfReady);
+
+      byId("level2Reveal").addEventListener("click", () => {
+        level2.showNeighbors = true;
+        drawLevel2();
+      });
+      byId("level2GuessDog").addEventListener("click", () => answerLevel2("dog"));
+      byId("level2GuessCat").addEventListener("click", () => answerLevel2("cat"));
+
+      level3.slider.addEventListener("input", () => {
+        level3.value.textContent = level3.slider.value;
+        level3.tested.add(Number(level3.slider.value));
+        drawLevel3();
+      });
+      byId("completeLevel3Btn").addEventListener("click", completeLevel3IfReady);
+
+      byId("level4GuessDog").addEventListener("click", () => answerLevel4("dog"));
+      byId("level4GuessCat").addEventListener("click", () => answerLevel4("cat"));
+      byId("level4Next").addEventListener("click", nextLevel4Question);
+
+      level5.slider.addEventListener("input", () => {
+        level5.value.textContent = level5.slider.value;
+        drawLevel5();
+      });
+      byId("completeLevel5Btn").addEventListener("click", () => {
+        completeLevel(5);
+        showMessageTemporary(byId("level5Info"), "Level 5 abgeschlossen. Du hast die lokalen Entscheidungsgrenzen untersucht.", "success");
+      });
+
+      level6.slider.addEventListener("input", () => {
+        level6.value.textContent = level6.slider.value;
+        level6.testedStates.add(`k-${level6.slider.value}-out-${level6.includeOutliers}`);
+        drawLevel6();
+      });
+      byId("toggleOutliersBtn").addEventListener("click", toggleLevel6Outliers);
+      byId("completeLevel6Btn").addEventListener("click", completeLevel6IfReady);
+
+      level7.metric.addEventListener("change", drawLevel7);
+      level7.slider.addEventListener("input", () => {
+        level7.value.textContent = level7.slider.value;
+        drawLevel7();
+      });
+      byId("completeLevel7Btn").addEventListener("click", () => {
+        completeLevel(7);
+        level7.result.textContent = "Level 7 abgeschlossen. Du hast Distanzmetriken und Nachbarschaftsformen erfolgreich verglichen.";
+        level7.result.className = "big-feedback success-text";
+      });
+    }
+
+    function loadState() {
+      const fallback = {
+        completedLevels: [],
+        unlockedLevels: [1]
+      };
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+
+        return {
+          completedLevels: Array.isArray(parsed.completedLevels) ? parsed.completedLevels : [],
+          unlockedLevels: Array.isArray(parsed.unlockedLevels) ? parsed.unlockedLevels : [1]
+        };
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveState() {
+  	try {
+    	localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  	} catch (e) {
+    	// Storage ist nicht verfügbar, App läuft dann nur im aktuellen Tab 	weiter.
+  	}
+    }
+
+    function byId(id) {
+      return document.getElementById(id);
+    }
+
+    function getCompletedCount() {
+      return state.completedLevels.length;
+    }
+
+    function getPlayerTitle() {
+      const n = getCompletedCount();
+      if (n >= 10) return "Semikolon-Held";
+      if (n >= 8) return "Vollzeit-Googler";
+      if (n >= 6) return "Algorithmus-Zauberer";
+      if (n >= 5) return "Code-Ninja";
+      if (n >= 4) return "Daten-Gnom";
+      if (n >= 2) return "Copy-Paste-Ingenieur";
+      if (n >= 1) return "der Lehrling";
+      return "noop";
+    }
+
+    function updateTopBar(label) {
+      topLevelLabel.textContent = label;
+      playerTitleEl.textContent = getPlayerTitle();
+      progressLabel.textContent = `${getCompletedCount()}/10`;
+      progressBar.style.width = `${(getCompletedCount() / 10) * 100}%`;
+
+      if (label === "Startseite") {
+        topSubtitle.textContent = "Lerne K-Nearest Neighbors spielerisch.";
+      } else {
+        topSubtitle.textContent = "Erkunde KNN über Missionen, Visualisierungen und Aufgaben.";
+      }
+    }
+
+    function isUnlocked(levelId) {
+      return state.unlockedLevels.includes(levelId);
+    }
+
+    function isCompleted(levelId) {
+      return state.completedLevels.includes(levelId);
+    }
+
+    function completeLevel(levelId) {
+      if (!isCompleted(levelId)) {
+        state.completedLevels.push(levelId);
+        state.completedLevels.sort((a, b) => a - b);
+      }
+
+      const next = levelId + 1;
+      if (next <= 10 && !isUnlocked(next)) {
+        state.unlockedLevels.push(next);
+        state.unlockedLevels.sort((a, b) => a - b);
+      }
+
+      saveState();
+      renderHome();
+      updateTopBar(`Level ${levelId}`);
+    }
+
+    function renderHome() {
+      levelGrid.innerHTML = "";
+
+      levels.forEach(level => {
+        const unlocked = isUnlocked(level.id);
+        const completed = isCompleted(level.id);
+
+        const tile = document.createElement("div");
+        tile.className = `hero-card level-tile ${unlocked ? "" : "locked"} ${completed ? "completed" : ""}`;
+
+        let statusText = "Gesperrt";
+        let statusClass = "locked";
+
+        if (completed) {
+          statusText = "Abgeschlossen";
+          statusClass = "completed";
+        } else if (unlocked) {
+          statusText = "Freigeschaltet";
+          statusClass = "unlocked";
+        }
+
+        tile.innerHTML = `
+          <div class="level-num">Level ${level.id}</div>
+          <h3 class="level-name">${level.title}</h3>
+          <div class="level-desc">${level.short}</div>
+          <div class="status-badge ${statusClass}">${statusText}</div>
+          <button class="btn ${unlocked ? "primary" : ""}" ${unlocked ? "" : "disabled"}>
+            ${completed ? "Erneut spielen" : unlocked ? "Starten" : "Gesperrt"}
+          </button>
+        `;
+
+        const btn = tile.querySelector("button");
+        if (unlocked) {
+          btn.addEventListener("click", () => openLevel(level.id));
+        }
+
+        levelGrid.appendChild(tile);
+      });
+
+      updateTopBar("Startseite");
+    }
+
+    function hideAllScreens() {
+      Object.values(screens).forEach(screen => screen.classList.remove("active"));
+    }
+
+    function showHome() {
+      hideAllScreens();
+      screens.home.classList.add("active");
+      renderHome();
+    }
+
+    function openLevel(id) {
+      if (!isUnlocked(id)) return;
+      hideAllScreens();
+
+      if (id >= 1 && id <= 10) {
+        screens['level' + id].classList.add('active');
+        updateTopBar(`Level ${id}`);
+
+        if (id === 1) drawLevel1();
+        if (id === 2) drawLevel2();
+        if (id === 3) drawLevel3();
+        if (id === 4) drawLevel4();
+        if (id === 5) drawLevel5();
+        if (id === 6) drawLevel6();
+        if (id === 7) drawLevel7();
+	if (id === 8) setTimeout(() => renderLevel8(), 0);
+if (id === 9) setTimeout(() => renderLevel9(), 0);
+if (id === 10) setTimeout(() => renderLevel10(), 0);
+      } else {
+        screens.placeholder.classList.add("active");
+        updateTopBar(`Level ${id}`);
+        placeholderTitle.textContent = `Level ${id} - ${levels[id - 1].title}`;
+        placeholderIntro.textContent = levels[id - 1].short;
+        placeholderText.textContent = placeholderDescriptions[id] || "Dieses Level ist vorbereitet, aber noch nicht umgesetzt.";
+      }
+    }
+
+    function getCSS(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function clearAndDrawGrid(ctx, width, height) {
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#120d20";
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.06)";
+      ctx.lineWidth = 1;
+
+      for (let x = 0; x <= width; x += 45) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+
+      for (let y = 0; y <= height; y += 45) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+    }
+
+    function drawPoint(ctx, point, opts = {}) {
+      const radius = opts.radius || 8;
+      let fill = "#fff";
+      if (point.type === "dog") fill = getCSS("--dog");
+      if (point.type === "cat") fill = getCSS("--cat");
+      if (point.type === "new") fill = getCSS("--new");
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+
+      if (opts.stroke) {
+        ctx.strokeStyle = opts.stroke;
+        ctx.lineWidth = opts.strokeWidth || 4;
+      } else {
+        ctx.strokeStyle = "rgba(255,255,255,0.82)";
+        ctx.lineWidth = 2;
+      }
+      ctx.stroke();
+
+      if (opts.highlight) {
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, radius + 5, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(255,255,255,0.38)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      if (opts.outlierMarker) {
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, radius + 8, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(255,79,191,0.8)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.restore();
+    }
+
+    function drawLabel(ctx, text, x, y) {
+      ctx.save();
+      ctx.font = "12px Inter, sans-serif";
+      ctx.fillStyle = "rgba(255,255,255,0.82)";
+      ctx.fillText(text, x + 12, y - 10);
+      ctx.restore();
+    }
+
+    function distance(a, b, metric = "euclidean") {
+      const dx = a.x - b.x;
+      const dy = a.y - b.y;
+      if (metric === "manhattan") return Math.abs(dx) + Math.abs(dy);
+      return Math.hypot(dx, dy);
+    }
+
+    function classifyPoint(point, dataset, k, metric = "euclidean") {
+      const known = dataset.filter(p => p.type === "dog" || p.type === "cat");
+      const sorted = known
+        .map(p => ({ ...p, distance: distance(point, p, metric) }))
+        .sort((a, b) => a.distance - b.distance);
+
+      const neighbors = sorted.slice(0, Math.min(k, sorted.length));
+      const dogVotes = neighbors.filter(n => n.type === "dog").length;
+      const catVotes = neighbors.filter(n => n.type === "cat").length;
+      const predicted = dogVotes >= catVotes ? "dog" : "cat";
+
+      return { neighbors, dogVotes, catVotes, predicted };
+    }
+
+    function typeLabel(t) {
+      if (t === "dog") return "Dog";
+      if (t === "cat") return "Cat";
+      if (t === "new") return "New";
+      return t;
+    }
+
+    function setLevel1Tool(tool) {
+      level1.tool = tool;
+      byId("toolDog").classList.toggle("active-tool", tool === "dog");
+      byId("toolCat").classList.toggle("active-tool", tool === "cat");
+      byId("toolNew").classList.toggle("active-tool", tool === "new");
+    }
+
+    function onLevel1CanvasClick(event) {
+      const rect = level1.canvas.getBoundingClientRect();
+      const scaleX = level1.canvas.width / rect.width;
+      const scaleY = level1.canvas.height / rect.height;
+      const x = (event.clientX - rect.left) * scaleX;
+      const y = (event.clientY - rect.top) * scaleY;
+      level1.points.push({ x, y, type: level1.tool });
+      drawLevel1();
+      updateLevel1Status();
+    }
+
+    function resetLevel1() {
+      level1.points = [];
+      level1.status.textContent = "Setze Punkte ins Canvas, um das Tutorial abzuschließen.";
+      level1.status.className = "big-feedback warning-text";
+      drawLevel1();
+      updateLevel1Status();
+    }
+
+    function updateLevel1Status() {
+      const dogs = level1.points.filter(p => p.type === "dog").length;
+      const cats = level1.points.filter(p => p.type === "cat").length;
+      const news = level1.points.filter(p => p.type === "new").length;
+      level1.counts.textContent = `Dogs: ${dogs} | Cats: ${cats} | New Data: ${news}`;
+
+      if (dogs >= 1 && cats >= 1 && news >= 1 && !isCompleted(1)) {
+        level1.status.textContent = "Mission erfüllt. Klicke auf 'Level prüfen', um Level 1 abzuschließen.";
+        level1.status.className = "big-feedback success-text";
+      } else if (dogs >= 1 && cats >= 1 && news >= 1 && isCompleted(1)) {
+        level1.status.textContent = "Level 1 ist bereits abgeschlossen. Du kannst weiter experimentieren.";
+        level1.status.className = "big-feedback success-text";
+      }
+    }
+
+    function completeLevel1IfReady() {
+      const dogs = level1.points.filter(p => p.type === "dog").length;
+      const cats = level1.points.filter(p => p.type === "cat").length;
+      const news = level1.points.filter(p => p.type === "new").length;
+
+      if (dogs >= 1 && cats >= 1 && news >= 1) {
+        completeLevel(1);
+        level1.status.textContent = "Tutorial abgeschlossen. Level 2 wurde freigeschaltet.";
+        level1.status.className = "big-feedback success-text";
+      } else {
+        level1.status.textContent = "Noch nicht geschafft: Es braucht mindestens 1 Dog-, 1 Cat- und 1 New-Data-Punkt.";
+        level1.status.className = "big-feedback danger-text";
+      }
+    }
+
+    function drawLevel1() {
+      clearAndDrawGrid(level1.ctx, level1.canvas.width, level1.canvas.height);
+      const k = Number(level1.kSlider.value);
+      const metric = level1.metric.value;
+
+      const known = level1.points.filter(p => p.type === "dog" || p.type === "cat");
+      const newPoints = level1.points.filter(p => p.type === "new");
+
+      newPoints.forEach((np, index) => {
+        const result = classifyPoint(np, known, k, metric);
+
+        result.neighbors.forEach(n => {
+          level1.ctx.beginPath();
+          level1.ctx.moveTo(np.x, np.y);
+          level1.ctx.lineTo(n.x, n.y);
+          level1.ctx.strokeStyle = "rgba(255,255,255,0.38)";
+          level1.ctx.lineWidth = 2;
+          level1.ctx.stroke();
+        });
+
+        const stroke = result.predicted === "dog" ? getCSS("--dog") : getCSS("--cat");
+        drawPoint(level1.ctx, np, { radius: 9, stroke, strokeWidth: 4 });
+        drawLabel(level1.ctx, `New ${index + 1}`, np.x, np.y);
+
+        result.neighbors.forEach(n => drawPoint(level1.ctx, n, { highlight: true }));
+      });
+
+      level1.points.forEach((p, i) => {
+        if (p.type !== "new") {
+          drawPoint(level1.ctx, p);
+          drawLabel(level1.ctx, `${typeLabel(p.type)} ${i + 1}`, p.x, p.y);
+        }
+      });
+    }
+
+    function drawLevel2() {
+      clearAndDrawGrid(level2.ctx, level2.canvas.width, level2.canvas.height);
+
+      level2.points.forEach((p, i) => {
+        drawPoint(level2.ctx, p);
+        drawLabel(level2.ctx, `${typeLabel(p.type)} ${i + 1}`, p.x, p.y);
+      });
+
+      const result = classifyPoint(level2.newPoint, level2.points, 3, "euclidean");
+
+      if (level2.showNeighbors) {
+        result.neighbors.forEach(n => {
+          level2.ctx.beginPath();
+          level2.ctx.moveTo(level2.newPoint.x, level2.newPoint.y);
+          level2.ctx.lineTo(n.x, n.y);
+          level2.ctx.strokeStyle = "rgba(255,255,255,0.42)";
+          level2.ctx.lineWidth = 2.4;
+          level2.ctx.stroke();
+          drawPoint(level2.ctx, n, { highlight: true });
+        });
+      }
+
+      const stroke = result.predicted === "dog" ? getCSS("--dog") : getCSS("--cat");
+      drawPoint(level2.ctx, level2.newPoint, { radius: 10, stroke, strokeWidth: 4 });
+      drawLabel(level2.ctx, "New Data", level2.newPoint.x, level2.newPoint.y);
+    }
+
+    function answerLevel2(guess) {
+      const result = classifyPoint(level2.newPoint, level2.points, 3, "euclidean");
+      level2.showNeighbors = true;
+      drawLevel2();
+
+      if (guess === result.predicted) {
+        level2.feedback.textContent = `Richtig. Die Mehrheit der 3 nächsten Nachbarn ist ${typeLabel(result.predicted)}.`;
+        level2.feedback.className = "big-feedback success-text";
+        completeLevel(2);
+      } else {
+        level2.feedback.textContent = `Noch nicht. KNN würde hier ${typeLabel(result.predicted)} wählen.`;
+        level2.feedback.className = "big-feedback danger-text";
+      }
+    }
+
+    function drawLevel3() {
+      clearAndDrawGrid(level3.ctx, level3.canvas.width, level3.canvas.height);
+      const k = Number(level3.slider.value);
+      const result = classifyPoint(level3.newPoint, level3.points, k, "euclidean");
+
+      level3.points.forEach((p, i) => {
+        drawPoint(level3.ctx, p);
+        drawLabel(level3.ctx, `${typeLabel(p.type)} ${i + 1}`, p.x, p.y);
+      });
+
+      result.neighbors.forEach(n => {
+        level3.ctx.beginPath();
+        level3.ctx.moveTo(level3.newPoint.x, level3.newPoint.y);
+        level3.ctx.lineTo(n.x, n.y);
+        level3.ctx.strokeStyle = "rgba(255,255,255,0.42)";
+        level3.ctx.lineWidth = 2.2;
+        level3.ctx.stroke();
+        drawPoint(level3.ctx, n, { highlight: true });
+      });
+
+      const stroke = result.predicted === "dog" ? getCSS("--dog") : getCSS("--cat");
+      drawPoint(level3.ctx, level3.newPoint, { radius: 10, stroke, strokeWidth: 4 });
+      drawLabel(level3.ctx, "New Data", level3.newPoint.x, level3.newPoint.y);
+
+      level3.result.textContent = `Bei k = ${k} klassifiziert KNN den Punkt als ${typeLabel(result.predicted)}.`;
+      level3.result.className = "big-feedback success-text";
+      level3.details.textContent = `Getestete k-Werte in dieser Sitzung: ${Array.from(level3.tested).sort((a, b) => a - b).join(", ")}.`;
+    }
+
+    function completeLevel3IfReady() {
+      if (level3.tested.size >= 2) {
+        completeLevel(3);
+        level3.result.textContent = "Level 3 abgeschlossen. Du hast untersucht, wie k die Entscheidung beeinflusst.";
+        level3.result.className = "big-feedback success-text";
+      } else {
+        level3.result.textContent = "Teste mindestens zwei verschiedene k-Werte, bevor du das Level abschließt.";
+        level3.result.className = "big-feedback danger-text";
+      }
+    }
+
+    function getLevel4CurrentQuestion() {
+      return level4.questions[level4.current];
+    }
+
+    function drawLevel4() {
+      clearAndDrawGrid(level4.ctx, level4.canvas.width, level4.canvas.height);
+      const q = getLevel4CurrentQuestion();
+
+      q.points.forEach((p, i) => {
+        drawPoint(level4.ctx, p);
+        drawLabel(level4.ctx, `${typeLabel(p.type)} ${i + 1}`, p.x, p.y);
+      });
+
+      const result = classifyPoint(q.newPoint, q.points, q.k, q.metric);
+      const stroke = result.predicted === "dog" ? getCSS("--dog") : getCSS("--cat");
+      drawPoint(level4.ctx, q.newPoint, { radius: 10, stroke, strokeWidth: 4 });
+      drawLabel(level4.ctx, "New Data", q.newPoint.x, q.newPoint.y);
+
+      level4.progress.textContent = `Frage ${level4.current + 1} von ${level4.questions.length} | Richtig: ${level4.correctCount}`;
+    }
+
+    function answerLevel4(guess) {
+      if (level4.answered) return;
+
+      const q = getLevel4CurrentQuestion();
+      const result = classifyPoint(q.newPoint, q.points, q.k, q.metric);
+      const correct = guess === result.predicted;
+      level4.answered = true;
+
+      if (correct) {
+        level4.correctCount++;
+        level4.feedback.textContent = `Richtig. KNN wählt hier ${typeLabel(result.predicted)}.`;
+        level4.feedback.className = "big-feedback success-text";
+      } else {
+        level4.feedback.textContent = `Nicht ganz. KNN wählt hier ${typeLabel(result.predicted)}.`;
+        level4.feedback.className = "big-feedback danger-text";
+      }
+
+      level4.progress.textContent = `Frage ${level4.current + 1} von ${level4.questions.length} | Richtig: ${level4.correctCount}`;
+    }
+
+    function nextLevel4Question() {
+      if (!level4.answered) {
+        level4.feedback.textContent = "Beantworte zuerst die aktuelle Frage.";
+        level4.feedback.className = "big-feedback danger-text";
+        return;
+      }
+
+      if (level4.current < level4.questions.length - 1) {
+        level4.current++;
+        level4.answered = false;
+        level4.feedback.textContent = "Wähle Dog oder Cat.";
+        level4.feedback.className = "big-feedback warning-text";
+        drawLevel4();
+      } else {
+        if (level4.correctCount >= 3) {
+          completeLevel(4);
+          level4.feedback.textContent = `Quiz geschafft. Du hast ${level4.correctCount} von ${level4.questions.length} Fragen richtig beantwortet.`;
+          level4.feedback.className = "big-feedback success-text";
+        } else {
+          level4.feedback.textContent = `Noch nicht bestanden. Du hast ${level4.correctCount} von ${level4.questions.length} richtig. Lade die Seite neu oder spiele später erneut.`;
+          level4.feedback.className = "big-feedback danger-text";
+        }
+      }
+    }
+
+    function drawLevel5() {
+      clearAndDrawGrid(level5.ctx, level5.canvas.width, level5.canvas.height);
+      const k = Number(level5.slider.value);
+      const cell = 24;
+
+      for (let x = 0; x < level5.canvas.width; x += cell) {
+        for (let y = 0; y < level5.canvas.height; y += cell) {
+          const center = { x: x + cell / 2, y: y + cell / 2 };
+          const result = classifyPoint(center, level5.points, k, "euclidean");
+          level5.ctx.fillStyle = result.predicted === "dog"
+            ? "rgba(255,123,123,0.18)"
+            : "rgba(122,162,255,0.18)";
+          level5.ctx.fillRect(x, y, cell, cell);
+        }
+      }
+
+      level5.points.forEach((p, i) => {
+        drawPoint(level5.ctx, p, { radius: 9 });
+        drawLabel(level5.ctx, `${typeLabel(p.type)} ${i + 1}`, p.x, p.y);
+      });
+    }
+
+    function getLevel6Dataset() {
+      return level6.includeOutliers
+        ? [...level6.basePoints, ...level6.outliers]
+        : [...level6.basePoints];
+    }
+
+    function toggleLevel6Outliers() {
+      level6.includeOutliers = !level6.includeOutliers;
+      byId("toggleOutliersBtn").textContent = `Ausreißer: ${level6.includeOutliers ? "An" : "Aus"}`;
+      level6.testedStates.add(`k-${level6.slider.value}-out-${level6.includeOutliers}`);
+      drawLevel6();
+    }
+
+    function drawLevel6() {
+      clearAndDrawGrid(level6.ctx, level6.canvas.width, level6.canvas.height);
+      const k = Number(level6.slider.value);
+      const dataset = getLevel6Dataset();
+      const result = classifyPoint(level6.newPoint, dataset, k, "euclidean");
+
+      dataset.forEach((p, i) => {
+        drawPoint(level6.ctx, p, { highlight: false, outlierMarker: !!p.outlier });
+        drawLabel(level6.ctx, `${typeLabel(p.type)} ${i + 1}`, p.x, p.y);
+      });
+
+      result.neighbors.forEach(n => {
+        level6.ctx.beginPath();
+        level6.ctx.moveTo(level6.newPoint.x, level6.newPoint.y);
+        level6.ctx.lineTo(n.x, n.y);
+        level6.ctx.strokeStyle = "rgba(255,255,255,0.38)";
+        level6.ctx.lineWidth = 2.2;
+        level6.ctx.stroke();
+        drawPoint(level6.ctx, n, { highlight: true, outlierMarker: !!n.outlier });
+      });
+
+      const stroke = result.predicted === "dog" ? getCSS("--dog") : getCSS("--cat");
+      drawPoint(level6.ctx, level6.newPoint, { radius: 10, stroke, strokeWidth: 4 });
+      drawLabel(level6.ctx, "New Data", level6.newPoint.x, level6.newPoint.y);
+
+      level6.result.textContent = `Mit ${level6.includeOutliers ? "" : "deaktivierten "}Ausreißern und k = ${k} klassifiziert KNN als ${typeLabel(result.predicted)}.`;
+      level6.result.className = "big-feedback success-text";
+      level6.details.textContent = `Stimmen: Dog ${result.dogVotes}, Cat ${result.catVotes}. Aktuell sind Ausreißer ${level6.includeOutliers ? "aktiv" : "deaktiviert"}.`;
+    }
+
+    function completeLevel6IfReady() {
+      const enoughStates = level6.testedStates.size >= 3;
+      if (enoughStates) {
+        completeLevel(6);
+        level6.result.textContent = "Level 6 abgeschlossen. Du hast den Einfluss von Ausreißern verglichen.";
+        level6.result.className = "big-feedback success-text";
+      } else {
+        level6.result.textContent = "Teste mindestens mehrere Kombinationen aus k und Ausreißerstatus, bevor du das Level abschließt.";
+        level6.result.className = "big-feedback danger-text";
+      }
+    }
+
+    function drawLevel7NeighborhoodShape(ctx, point, radius, metric) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(94,234,212,0.95)";
+      ctx.fillStyle = "rgba(94,234,212,0.08)";
+      ctx.lineWidth = 2;
+
+      if (metric === "euclidean") {
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(point.x, point.y - radius);
+        ctx.lineTo(point.x + radius, point.y);
+        ctx.lineTo(point.x, point.y + radius);
+        ctx.lineTo(point.x - radius, point.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawLevel7() {
+      clearAndDrawGrid(level7.ctx, level7.canvas.width, level7.canvas.height);
+      const metric = level7.metric.value;
+      const k = Number(level7.slider.value);
+      const result = classifyPoint(level7.newPoint, level7.points, k, metric);
+
+      level7.points.forEach((p, i) => {
+        drawPoint(level7.ctx, p);
+        drawLabel(level7.ctx, `${typeLabel(p.type)} ${i + 1}`, p.x, p.y);
+      });
+
+      const farthestNeighbor = result.neighbors[result.neighbors.length - 1];
+      if (farthestNeighbor) {
+        const r = Math.max(20, farthestNeighbor.distance);
+        drawLevel7NeighborhoodShape(level7.ctx, level7.newPoint, r, metric);
+      }
+
+      result.neighbors.forEach((n, index) => {
+        level7.ctx.beginPath();
+        level7.ctx.moveTo(level7.newPoint.x, level7.newPoint.y);
+        level7.ctx.lineTo(n.x, n.y);
+        level7.ctx.strokeStyle = "rgba(255,255,255,0.45)";
+        level7.ctx.lineWidth = 2.5;
+        level7.ctx.stroke();
+
+        drawPoint(level7.ctx, n, { highlight: true });
+        drawLabel(level7.ctx, `N${index + 1}`, n.x + 4, n.y + 8);
+      });
+
+      const stroke = result.predicted === "dog" ? getCSS("--dog") : getCSS("--cat");
+      drawPoint(level7.ctx, level7.newPoint, { radius: 10, stroke, strokeWidth: 4 });
+      drawLabel(level7.ctx, "New Data", level7.newPoint.x, level7.newPoint.y);
+
+      level7.shapeHint.textContent = metric === "euclidean" ? "Form: Kreis" : "Form: Raute";
+      level7.result.textContent = `Aktuelle KNN-Klasse: ${typeLabel(result.predicted)} bei k = ${k} mit ${metric === "euclidean" ? "Euclidean" : "Manhattan"}.`;
+      level7.result.className = "big-feedback success-text";
+      level7.details.textContent = `Stimmen unter den ${result.neighbors.length} Nachbarn: Dog ${result.dogVotes}, Cat ${result.catVotes}.`;
+    }
+
+    function showMessageTemporary(el, text, type) {
+      el.textContent = text;
+      el.className = `big-feedback ${type === "success" ? "success-text" : type === "danger" ? "danger-text" : "warning-text"}`;
+    }
+  </script>
+</body>
+</html>
